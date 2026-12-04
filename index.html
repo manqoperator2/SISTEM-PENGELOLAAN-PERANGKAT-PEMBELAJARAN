@@ -532,19 +532,29 @@ const isNet = e => e && (e.name === 'AbortError' || e instanceof TypeError || /F
 function setConn(ok, t) { const c = $('chipConn'); c.className = 'chip ' + (ok ? 'ok' : 'bad'); c.textContent = ok ? ('👤 ' + (LS.get('ljk_guru') || 'Terhubung')) : (t || 'Terputus'); }
 
 /* [SSO] Tiket login sekali pakai dari tombol Scan aplikasi utama (#...&tiket=..). Dibaca sekali, langsung dihapus dari alamat. */
-let TIKET = '';
+let TIKET = '', RELOGIN = false;
 (function () {
   try {
     const h = location.hash.replace(/^#/, ''); if (!h) return;
     const rest = [];
-    h.split('&').forEach(kv => { const i = kv.indexOf('='); if (i > 0 && kv.slice(0, i) === 'tiket') TIKET = decodeURIComponent(kv.slice(i + 1)); else rest.push(kv); });
-    if (TIKET) history.replaceState(null, '', location.pathname + location.search + (rest.length ? '#' + rest.join('&') : ''));
+    h.split('&').forEach(kv => { const i = kv.indexOf('='); const k = i > 0 ? kv.slice(0, i) : ''; if (k === 'tiket') TIKET = decodeURIComponent(kv.slice(i + 1)); else if (k === 'relogin') RELOGIN = true; else rest.push(kv); });
+    if (TIKET || RELOGIN) history.replaceState(null, '', location.pathname + location.search + (rest.length ? '#' + rest.join('&') : ''));
   } catch (e) { TIKET = ''; }
 })();
 async function boot() {
   let sso = '';
+  if (RELOGIN && !TIKET) {   // [SSO-FIX] aplikasi utama gagal membuat tiket: jangan pakai sesi guru lain di browser ini
+    const tl = LS.get('ljk_tok'); LS.set('ljk_tok', ''); LS.set('ljk_guru', '');
+    if (tl) { try { fetch(apiUrl(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'logout', token: tl }) }).catch(() => {}); } catch (e) {} }
+    sso = 'Login otomatis dari aplikasi utama tidak berhasil. Silakan login manual.';
+  }
   if (TIKET && apiUrl()) {   // [SSO] tukar tiket dengan sesi pemindai: guru yang login di aplikasi utama langsung masuk
     const t = TIKET; TIKET = '';
+    // [SSO-FIX] Buang sesi lama (mis. guru sebelumnya di browser ini) SEBELUM menukar tiket.
+    // Bila penukaran gagal, pemindai tampil login, bukan diam-diam memakai sesi guru lain.
+    const tokLama = LS.get('ljk_tok');
+    LS.set('ljk_tok', ''); LS.set('ljk_guru', '');
+    if (tokLama) { try { fetch(apiUrl(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'logout', token: tokLama }) }).catch(() => {}); } catch (e) {} }
     try {
       const r = await api('tiket', { tiket: t });
       LS.set('ljk_tok', r.token); LS.set('ljk_guru', r.guru); LS.set('ljk_guru_last', r.guru);
