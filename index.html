@@ -502,13 +502,13 @@ const S = { state: 'off', stable: 0, last: null, absent: 0, timer: null };
 /* ---------- API ---------- */
 // [LJK] Isi dengan alamat /exec aplikasi UTAMA (Deploy > Kelola deployment > URL aplikasi web), bukan lagi proyek Code_Koreksi lama.
 // Contoh: 'https://script.google.com/macros/s/AKfycb.../exec'. Selama masih berisi GANTI-DENGAN, guru harus mengetik URL sendiri.
-const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbw1g5k6zvBS7sCPFOM9E1UHyb9uerEZJXIe_RV3ARcFxE8sZ8QltjjRUqeaoyzGWoBV/exec';
+const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbxy-FsULYrMqjIV9eKyz-pYPFOuOYLIv_01TQZSa5FprNWorz6IJtoIO7D6PO8O9UDm/exec';
 const PUB = ['ping', 'daftarGuru', 'login', 'tiket'];
 const apiUrl = () => LS.get('ljk_url') || DEFAULT_URL;
 // [LJK] Backend pindah ke UTAMA: buang URL & token backend lama yang mungkin tersimpan di browser (sekali saja per browser).
 (function () {
-  if (/GANTI-DENGAN/.test(DEFAULT_URL) || LS.get('ljk_ver') === 'utama1') return;
-  LS.set('ljk_url', ''); LS.set('ljk_tok', ''); LS.set('ljk_ver', 'utama1');
+  if (/GANTI-DENGAN/.test(DEFAULT_URL) || LS.get('ljk_ver') === 'utama2') return;
+  LS.set('ljk_url', ''); LS.set('ljk_tok', ''); LS.set('ljk_ver', 'utama2');
 })();
 async function api(action, data) {
   const url = apiUrl(), tok = LS.get('ljk_tok') || '';
