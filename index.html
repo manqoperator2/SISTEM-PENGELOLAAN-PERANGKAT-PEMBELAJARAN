@@ -92,7 +92,7 @@ th,td{padding:6px 7px;text-align:left;border-bottom:1px solid var(--bd)}th{backg
 <body>
 
 <header>
-  <div><b>Koreksi LJK</b><div class="sub">Scan LJK · kirim jawaban ke Form Koreksi · foto tidak disimpan</div></div>
+  <div><b>Koreksi LJK</b><div class="sub">Scan LJK · kirim jawaban ke Koreksi · foto tidak disimpan</div></div>
   <div><span id="chipQ" class="chip warn hidden"></span><span id="chipConn" class="chip">Belum terhubung</span></div>
 </header>
 <nav id="nav" style="display:none">
@@ -680,7 +680,7 @@ $('chkAuto').onchange = () => LS.set('ljk_auto', $('chkAuto').checked ? '1' : '0
 const curKunci = () => DB.kunci.find(k => k.ID_Kunci === $('selUjian').value);
 
 /* ---------- [LJK] Pilih ujian otomatis dari hash URL ----------
-   Dibuka dari tombol "Scan" di Form Koreksi aplikasi utama: #mapel=..&kelas=..&judul=..&guru=..[&rombel=..]
+   Dibuka dari tombol "Scan" di Koreksi aplikasi utama: #mapel=..&kelas=..&judul=..&guru=..[&rombel=..]
    (semua nilai lewat encodeURIComponent; tanpa token). Dijalankan sekali, setelah login dan data master termuat. */
 let HASH_DONE = false;
 const HASH_UJIAN = (function () {
@@ -844,7 +844,7 @@ async function commit(auto) {
   try {
     const r = await api('simpanJawaban', payload);
     beep(990, .12);
-    toast('<div class="big">' + r.terisi + '/' + r.n + '</div>' + esc(r.nama) + ' · jawaban masuk Form Koreksi' + (r.updated ? ' · <b>jawaban lama diperbarui</b>' : '') + ' ✓', 'ok', 2600);
+    toast('<div class="big">' + r.terisi + '/' + r.n + '</div>' + esc(r.nama) + ' · jawaban masuk Koreksi' + (r.updated ? ' · <b>jawaban lama diperbarui</b>' : '') + ' ✓', 'ok', 2600);
     return true;
   } catch (e) {
     if (isNet(e)) {
