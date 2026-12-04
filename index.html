@@ -503,7 +503,7 @@ const S = { state: 'off', stable: 0, last: null, absent: 0, timer: null };
 // [LJK] Isi dengan alamat /exec aplikasi UTAMA (Deploy > Kelola deployment > URL aplikasi web), bukan lagi proyek Code_Koreksi lama.
 // Contoh: 'https://script.google.com/macros/s/AKfycb.../exec'. Selama masih berisi GANTI-DENGAN, guru harus mengetik URL sendiri.
 const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbw1g5k6zvBS7sCPFOM9E1UHyb9uerEZJXIe_RV3ARcFxE8sZ8QltjjRUqeaoyzGWoBV/exec';
-const PUB = ['ping', 'daftarGuru', 'login'];
+const PUB = ['ping', 'daftarGuru', 'login', 'tiket'];
 const apiUrl = () => LS.get('ljk_url') || DEFAULT_URL;
 // [LJK] Backend pindah ke UTAMA: buang URL & token backend lama yang mungkin tersimpan di browser (sekali saja per browser).
 (function () {
@@ -531,8 +531,27 @@ async function api(action, data) {
 const isNet = e => e && (e.name === 'AbortError' || e instanceof TypeError || /Failed to fetch|NetworkError|Load failed/i.test(e.message || ''));
 function setConn(ok, t) { const c = $('chipConn'); c.className = 'chip ' + (ok ? 'ok' : 'bad'); c.textContent = ok ? ('👤 ' + (LS.get('ljk_guru') || 'Terhubung')) : (t || 'Terputus'); }
 
+/* [SSO] Tiket login sekali pakai dari tombol Scan aplikasi utama (#...&tiket=..). Dibaca sekali, langsung dihapus dari alamat. */
+let TIKET = '';
+(function () {
+  try {
+    const h = location.hash.replace(/^#/, ''); if (!h) return;
+    const rest = [];
+    h.split('&').forEach(kv => { const i = kv.indexOf('='); if (i > 0 && kv.slice(0, i) === 'tiket') TIKET = decodeURIComponent(kv.slice(i + 1)); else rest.push(kv); });
+    if (TIKET) history.replaceState(null, '', location.pathname + location.search + (rest.length ? '#' + rest.join('&') : ''));
+  } catch (e) { TIKET = ''; }
+})();
 async function boot() {
-  if (!apiUrl() || !LS.get('ljk_tok')) { showLogin(''); return; }
+  let sso = '';
+  if (TIKET && apiUrl()) {   // [SSO] tukar tiket dengan sesi pemindai: guru yang login di aplikasi utama langsung masuk
+    const t = TIKET; TIKET = '';
+    try {
+      const r = await api('tiket', { tiket: t });
+      LS.set('ljk_tok', r.token); LS.set('ljk_guru', r.guru); LS.set('ljk_guru_last', r.guru);
+      DB = { siswa: [], mapel: [], kunci: [], kelas: [], config: {} };
+    } catch (e) { sso = isNet(e) ? 'Tidak ada koneksi. Login manual atau coba lagi.' : 'Login otomatis dari aplikasi utama tidak berhasil (' + e.message + '). Silakan login manual.'; }
+  }
+  if (!apiUrl() || !LS.get('ljk_tok')) { showLogin(sso); return; }
   try { await refresh(); setConn(true); flushQueue(); }
   catch (e) { if (e.auth) return; setConn(false, isNet(e) ? 'Offline' : 'Gagal'); toast(esc(e.message), 'bad'); }
 }
