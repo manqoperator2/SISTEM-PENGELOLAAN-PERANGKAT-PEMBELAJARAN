@@ -14,6 +14,8 @@ body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;b
 header{background:var(--pd);color:#fff;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:30}
 header b{font-size:16px}.sub{font-size:11px;color:#c7d2fe}
 .chip{font-size:11px;padding:3px 9px;border-radius:99px;background:#312e81;border:1px solid #4f46e5;margin-left:6px}
+/* [LJK] tombol Tutup di header */
+.btnTutup{background:#b91c1c;color:#fff;border:1px solid #f87171;border-radius:99px;padding:4px 12px;font-size:12px;font-weight:700;cursor:pointer;margin-left:6px}.btnTutup:active{background:#991b1b}
 .chip.ok{background:#047857;border-color:#10b981}.chip.bad{background:#b91c1c;border-color:#f87171}.chip.warn{background:#b45309;border-color:#fbbf24}
 nav{background:#fff;border-bottom:1px solid var(--bd);display:flex;overflow-x:auto;position:sticky;top:48px;z-index:25}
 nav button{flex:1;white-space:nowrap;border:0;background:none;padding:11px 12px;font-size:13px;font-weight:600;color:var(--mu);border-bottom:3px solid transparent;cursor:pointer}
@@ -93,7 +95,7 @@ th,td{padding:6px 7px;text-align:left;border-bottom:1px solid var(--bd)}th{backg
 
 <header>
   <div><b>Koreksi LJK</b><div class="sub">Scan LJK · kirim jawaban ke Koreksi · foto tidak disimpan</div></div>
-  <div><span id="chipQ" class="chip warn hidden"></span><span id="chipConn" class="chip">Belum terhubung</span></div>
+  <div style="display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end"><span id="chipQ" class="chip warn hidden"></span><span id="chipConn" class="chip">Belum terhubung</span><!-- [LJK] --><button type="button" class="btnTutup" id="btnTutup" title="Tutup dan keluar dari aplikasi Scan">✕ Tutup</button></div>
 </header>
 <nav id="nav" style="display:none">
   <button data-t="scan" class="on">📷 Scan</button>
@@ -1066,6 +1068,20 @@ $('chipConn').style.cursor = $('chipQ').style.cursor = 'pointer';
 $('chipConn').title = 'Ketuk untuk ganti guru / keluar'; $('chipQ').title = 'Ketuk untuk mengirim ulang antrian';
 $('chipConn').onclick = () => showLogin('', !!LS.get('ljk_tok'));
 $('chipQ').onclick = () => flushQueue();
+/* [LJK] Tombol "Tutup": matikan kamera lalu tutup tab Scan (tab dibuka dari tombol Scan aplikasi utama).
+   Bila browser menolak menutup tab, kembali ke aplikasi utama di tab yang sama. Sesi login guru tidak dihapus. */
+$('btnTutup').onclick = () => {
+  try {
+    if ((S.state === 'review' || getQ().length) && !confirm('Masih ada hasil scan yang belum tersimpan/terkirim. Tetap tutup aplikasi Scan?')) return;
+  } catch (e) {}
+  try { stopCam(); } catch (e) {}
+  try { window.close(); } catch (e) {}
+  setTimeout(() => {   // masih terbuka = tab ini tidak dibuka lewat script, jadi tidak boleh ditutup oleh browser
+    const u = apiUrl();
+    if (u && !/GANTI-DENGAN/.test(u)) { location.replace(u); }
+    else { toast('Aplikasi Scan tidak dapat ditutup otomatis. Silakan tutup tab ini secara manual.', 'warn'); }
+  }, 400);
+};
 setQ(getQ());
 boot();
 </script>
