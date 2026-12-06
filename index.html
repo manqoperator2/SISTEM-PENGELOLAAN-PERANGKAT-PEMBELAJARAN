@@ -502,7 +502,7 @@ const S = { state: 'off', stable: 0, last: null, absent: 0, timer: null };
 /* ---------- API ---------- */
 // [LJK] Isi dengan alamat /exec aplikasi UTAMA (Deploy > Kelola deployment > URL aplikasi web), bukan lagi proyek Code_Koreksi lama.
 // Contoh: 'https://script.google.com/macros/s/AKfycb.../exec'. Selama masih berisi GANTI-DENGAN, guru harus mengetik URL sendiri.
-const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbzX2xqauwY_svE0FkE90G0Pp-6BixbgQM5Bacof1NlijjfBhVaBAjU2EN2gzn1FYD2a/exec';
+const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbw7Jfd4i1y6_vd4wssOdj9KRFtiNfyn-U-LoIU-4fRAme3eLjg9YUGYf2JVfOOjtFps/exec';
 const PUB = ['ping', 'daftarGuru', 'login', 'tiket'];
 const apiUrl = () => LS.get('ljk_url') || DEFAULT_URL;
 // [LJK] Backend pindah ke UTAMA: buang URL & token backend lama yang mungkin tersimpan di browser (sekali saja per browser).
