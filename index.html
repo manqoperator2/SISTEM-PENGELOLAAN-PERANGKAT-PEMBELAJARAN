@@ -338,7 +338,16 @@ function orderQuad(p) {
 }
 function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
 // Cari 4 kotak hitam sudut: ambang adaptif (rata-rata lokal) + komponen terhubung
+// [FOTOKOPI] opt = ambang. Tahap 1 (asli/cetak) ketat; tahap 2 longgar untuk hasil fotokopi (toner abu-abu, bintik putih).
+const FM_STRICT = { thr: 0.68, abs: 140, fill: 0.55, dens: 0.92, cMul: 2.2, cAdd: 8 };
+const FM_COPY   = { thr: 0.80, abs: 185, fill: 0.42, dens: 0.72, cMul: 1.30, cAdd: 12 };
 function findMarkers(gray, w, h) {
+  // Satu tahap dengan ambang longgar: bila tahap ketat dijalankan lebih dulu, 4 bulatan jawaban yang dihitamkan
+  // bisa dianggap "4 sudut" saat kotak sudut fotokopi (abu-abu) ditolak. Kotak sudut asli tetap menang karena
+  // membentuk segiempat terbesar.
+  return findMarkersP(gray, w, h, FM_COPY);
+}
+function findMarkersP(gray, w, h, P) {
   const W1 = w + 1, I = new Uint32Array(W1 * (h + 1));
   for (let y = 0; y < h; y++) {
     let row = 0;
@@ -351,7 +360,7 @@ function findMarkers(gray, w, h) {
       const x0 = Math.max(0, x - r), x1 = Math.min(w, x + r + 1);
       const m = (I[y1 * W1 + x1] - I[y0 * W1 + x1] - I[y1 * W1 + x0] + I[y0 * W1 + x0]) / ((x1 - x0) * (y1 - y0));
       const v = gray[y * w + x];
-      if (v < m * 0.68 && v < 140) mask[y * w + x] = 1;
+      if (v < m * P.thr && v < P.abs) mask[y * w + x] = 1;
     }
   }
   const stack = new Int32Array(w * h), comps = [];
@@ -372,14 +381,14 @@ function findMarkers(gray, w, h) {
     const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
     if (bw < minSide || bh < minSide || bw > maxSide || bh > maxSide) continue;
     const asp = bw / bh; if (asp < 0.6 || asp > 1.67) continue;
-    if (area / (bw * bh) < 0.55) continue;
+    if (area / (bw * bh) < P.fill) continue;
     // bagian tengah harus pekat penuh (kotak marker pekat; gugusan bulatan/teks yang menyatu berlubang)
     const mx = sx / area, my = sy / area, rr = Math.max(1, Math.floor(0.22 * Math.sqrt(area)));
     let tot = 0, dk = 0;
     for (let yy = Math.round(my) - rr; yy <= Math.round(my) + rr; yy++) for (let xx = Math.round(mx) - rr; xx <= Math.round(mx) + rr; xx++) {
       if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue; tot++; if (mask[yy * w + xx] === 2) dk++;
     }
-    if (!tot || dk / tot < 0.92) continue;
+    if (!tot || dk / tot < P.dens) continue;
     // marker harus dikelilingi kertas terang (menolak gumpalan gelap dari meja/latar)
     const pad = Math.max(2, Math.round(Math.max(bw, bh) * 0.35)); let rs = 0, rc = 0, ms = 0, mc = 0;
     for (let k = 0; k < 24; k++) {
@@ -389,7 +398,7 @@ function findMarkers(gray, w, h) {
     for (let yy = Math.round(my) - rr; yy <= Math.round(my) + rr; yy++) for (let xx = Math.round(mx) - rr; xx <= Math.round(mx) + rr; xx++) {
       if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue; ms += gray[yy * w + xx]; mc++;
     }
-    if (rc < 12 || (rs / rc) < (ms / mc) * 2.2 + 8) continue;
+    if (rc < 12 || (rs / rc) < (ms / mc) * P.cMul + P.cAdd) continue;
     comps.push({ x: mx, y: my, area: area, bw: bw, bh: bh });
   }
   comps.sort((a, b) => b.area - a.area);
@@ -400,7 +409,7 @@ function findMarkers(gray, w, h) {
     const ar = pts.map(p => p.area); if (Math.max.apply(null, ar) / Math.min.apply(null, ar) > 2.5) continue;
     const wt = dist(q[0], q[1]), wb = dist(q[3], q[2]), hl = dist(q[0], q[3]), hr = dist(q[1], q[2]);
     const ratio = ((wt + wb) / 2) / ((hl + hr) / 2);
-    if (!((ratio >= 0.5 && ratio <= 0.9) || (ratio >= 1.11 && ratio <= 2.0))) continue; // tegak atau menyamping
+    if (!((ratio >= 0.58 && ratio <= 0.82) || (ratio >= 1.22 && ratio <= 1.72))) continue; // tegak atau menyamping (A4: 186x273mm = 0,68)
     if (Math.max(wt, wb) / Math.min(wt, wb) > 1.6 || Math.max(hl, hr) / Math.min(hl, hr) > 1.6) continue;
     let ok = true;
     for (let k = 0; k < 4; k++) {
@@ -502,7 +511,7 @@ const S = { state: 'off', stable: 0, last: null, absent: 0, timer: null };
 /* ---------- API ---------- */
 // [LJK] Isi dengan alamat /exec aplikasi UTAMA (Deploy > Kelola deployment > URL aplikasi web), bukan lagi proyek Code_Koreksi lama.
 // Contoh: 'https://script.google.com/macros/s/AKfycb.../exec'. Selama masih berisi GANTI-DENGAN, guru harus mengetik URL sendiri.
-const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbzcR7nwpld_huMRYjJZ9_GdvbTFeZf59Civw7LLz3NK3OrF1TnJbt3qW6VwfJLH25VN/exec';
+const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbw7Jfd4i1y6_vd4wssOdj9KRFtiNfyn-U-LoIU-4fRAme3eLjg9YUGYf2JVfOOjtFps/exec';
 const PUB = ['ping', 'daftarGuru', 'login', 'tiket'];
 const apiUrl = () => LS.get('ljk_url') || DEFAULT_URL;
 // [LJK] Backend pindah ke UTAMA: buang URL & token backend lama yang mungkin tersimpan di browser (sekali saja per browser).
