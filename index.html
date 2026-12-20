@@ -113,7 +113,6 @@ th,td{padding:6px 7px;text-align:left;border-bottom:1px solid var(--bd)}th{backg
       <div><label>3. Ujian / Kunci Jawaban</label><select id="selUjian"></select></div>
       <div><label>4. Nama Siswa</label><select id="selSiswa"></select></div>
     </div>
-    <div id="kunciInfo" class="mu" style="margin-top:8px"></div>
     <div class="row" style="margin-top:10px;justify-content:space-between">
       <label class="switch" style="margin:0"><input type="checkbox" id="chkAuto"> Simpan otomatis bila hasil bersih</label>
       <span class="mu">Bila ada jawaban ragu atau ganda → minta diperiksa dulu.</span>
@@ -700,10 +699,7 @@ function fillUjian() {
   showKunci();
 }
 function showKunci() {
-  const k = DB.kunci.find(x => x.ID_Kunci === $('selUjian').value), el = $('kunciInfo');
-  if (!k) { el.innerHTML = ''; return; }
-  const g = k.Kunci.replace(/(.{5})/g, '$1 ').trim();
-  el.innerHTML = '<b>Kunci terpilih:</b> ' + esc(k.Nama_Mapel) + ' · kelas ' + esc(k.Kelas || 'semua') + ' · ' + esc(k.Nama_Ujian) + ' · guru ' + esc(k.Guru || '-') + ' · ' + k.Jumlah_Soal + ' soal · sumber: ' + esc(k.Sumber || '-') + '<div style="font-family:monospace;letter-spacing:1px;word-break:break-word;margin-top:3px">' + esc(g) + '</div>';
+  // Keterangan "Kunci terpilih" disembunyikan agar layar tidak panjang. Kunci tetap dipakai lewat curKunci() (berdasarkan pilihan Ujian).
 }
 function fillSiswa() {
   const kl = $('selKelas').value;
