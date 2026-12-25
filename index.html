@@ -113,6 +113,7 @@ th,td{padding:6px 7px;text-align:left;border-bottom:1px solid var(--bd)}th{backg
       <div><label>3. Ujian / Kunci Jawaban</label><select id="selUjian"></select></div>
       <div><label>4. Nama Siswa</label><select id="selSiswa"></select></div>
     </div>
+    <div id="kunciInfo" class="mu" style="margin-top:8px"></div>
     <div class="row" style="margin-top:10px;justify-content:space-between">
       <label class="switch" style="margin:0"><input type="checkbox" id="chkAuto"> Simpan otomatis bila hasil bersih</label>
       <span class="mu">Bila ada jawaban ragu atau ganda → minta diperiksa dulu.</span>
@@ -510,13 +511,13 @@ const S = { state: 'off', stable: 0, last: null, absent: 0, timer: null };
 /* ---------- API ---------- */
 // [LJK] Isi dengan alamat /exec aplikasi UTAMA (Deploy > Kelola deployment > URL aplikasi web), bukan lagi proyek Code_Koreksi lama.
 // Contoh: 'https://script.google.com/macros/s/AKfycb.../exec'. Selama masih berisi GANTI-DENGAN, guru harus mengetik URL sendiri.
-const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbw7Jfd4i1y6_vd4wssOdj9KRFtiNfyn-U-LoIU-4fRAme3eLjg9YUGYf2JVfOOjtFps/exec';
+const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbx91KsiLJdiMbwMMda4VAY6oSMTBKtHsyq8iPLqyMo-MJEP_8e1rWDht1kqDHL_wcsu/exec';
 const PUB = ['ping', 'daftarGuru', 'login', 'tiket'];
 const apiUrl = () => LS.get('ljk_url') || DEFAULT_URL;
 // [LJK] Backend pindah ke UTAMA: buang URL & token backend lama yang mungkin tersimpan di browser (sekali saja per browser).
 (function () {
-  if (/GANTI-DENGAN/.test(DEFAULT_URL) || LS.get('ljk_ver') === 'utama2') return;
-  LS.set('ljk_url', ''); LS.set('ljk_tok', ''); LS.set('ljk_ver', 'utama2');
+  if (/GANTI-DENGAN/.test(DEFAULT_URL) || LS.get('ljk_ver') === 'utama3') return;
+  LS.set('ljk_url', ''); LS.set('ljk_tok', ''); LS.set('ljk_ver', 'utama3');
 })();
 async function api(action, data) {
   const url = apiUrl(), tok = LS.get('ljk_tok') || '';
@@ -699,7 +700,10 @@ function fillUjian() {
   showKunci();
 }
 function showKunci() {
-  // Keterangan "Kunci terpilih" disembunyikan agar layar tidak panjang. Kunci tetap dipakai lewat curKunci() (berdasarkan pilihan Ujian).
+  const k = DB.kunci.find(x => x.ID_Kunci === $('selUjian').value), el = $('kunciInfo');
+  if (!k) { el.innerHTML = ''; return; }
+  const g = k.Kunci.replace(/(.{5})/g, '$1 ').trim();
+  el.innerHTML = '<b>Kunci terpilih:</b> ' + esc(k.Nama_Mapel) + ' · kelas ' + esc(k.Kelas || 'semua') + ' · ' + esc(k.Nama_Ujian) + ' · guru ' + esc(k.Guru || '-') + ' · ' + k.Jumlah_Soal + ' soal · sumber: ' + esc(k.Sumber || '-') + '<div style="font-family:monospace;letter-spacing:1px;word-break:break-word;margin-top:3px">' + esc(g) + '</div>';
 }
 function fillSiswa() {
   const kl = $('selKelas').value;
